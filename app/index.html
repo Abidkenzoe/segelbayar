@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SegelBayar — Invoice privat, bukti terbuka</title>
+<meta name="description" content="Private invoice settlement for Indonesian digital sellers: shielded ZEC payment with invoice-hash memo, viewing-key-only verification, attested receipt on BNB Chain testnet.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand">🔏 SegelBayar</div>
+  <nav>
+    <a href="#buat">Buat Invoice</a>
+    <a href="#dashboard">Dashboard Seller</a>
+    <a href="#verifikasi">Verifikasi</a>
+    <a href="#trust">Model Kepercayaan</a>
+  </nav>
+</header>
+
+<main>
+<section class="hero">
+  <h1>Invoice privat, bukti terbuka.</h1>
+  <p>Buyer membayar pakai <strong>shielded ZEC</strong> dengan memo berisi hash invoice.
+  Seller memverifikasi pembayaran hanya dengan <strong>viewing key</strong> — tanpa spend key, tanpa custody.
+  Bukti pembayaran dicatat sebagai <strong>attested receipt di BNB Chain testnet</strong> untuk pembukuan.</p>
+  <p class="badge">Demo testnet · Zcash NU8 · BNB Chain testnet (chain 97) · Non-custodial</p>
+</section>
+
+<section id="buat">
+  <h2>1 · Buat Invoice</h2>
+  <form id="invoice-form">
+    <label>Item / jasa <input id="f-item" required value="Desain logo"></label>
+    <label>Jumlah (TAZ) <input id="f-amount" required type="number" step="0.00000001" min="0.00000001" value="0.01"></label>
+    <label>Kurs tampilan (Rp per ZEC, opsional) <input id="f-rate" type="number" min="0" placeholder="mis. 8500000"></label>
+    <label>Alamat shielded seller (utest1… / u1…)
+      <input id="f-seller" required spellcheck="false"
+        value="utest1mjr4uqnvw9384ezpnqpk69jjzw3smwxfuxaa6ah8ywdw8smegfrdn84nwyy90d7pazgm9uqt5gfglx0vr0gfltwc36d3t7ewt5yw7l9j">
+    </label>
+    <button type="submit">Buat invoice + link bayar</button>
+  </form>
+  <div id="invoice-out" hidden>
+    <h3>Invoice siap</h3>
+    <dl>
+      <dt>Hash invoice (sha256)</dt><dd><code id="o-hash"></code></dd>
+      <dt>Memo pembayaran</dt><dd><code id="o-memo"></code> <button data-copy="o-memo">Salin</button></dd>
+      <dt>Jumlah</dt><dd id="o-amount"></dd>
+      <dt>Link bayar untuk buyer</dt>
+      <dd><input id="o-link" readonly> <button data-copy="o-link">Salin link</button></dd>
+    </dl>
+    <p class="note">Hash dihitung dari JSON kanonis invoice. Memo mengikat pembayaran ke invoice ini —
+    pembayaran tanpa memo yang cocok tidak akan pernah ditandai lunas.</p>
+  </div>
+</section>
+
+<section id="bayar" hidden>
+  <h2>2 · Bayar Invoice</h2>
+  <dl>
+    <dt>Item</dt><dd id="p-item"></dd>
+    <dt>Jumlah</dt><dd id="p-amount"></dd>
+    <dt>Ke alamat shielded</dt><dd><code id="p-seller"></code></dd>
+    <dt>Memo (wajib persis)</dt><dd><code id="p-memo"></code></dd>
+  </dl>
+  <button id="pay-noir">Bayar dengan NoirWallet</button>
+  <p id="pay-status" class="note"></p>
+  <details>
+    <summary>Bayar manual (wallet shielded apa pun / zingo-cli)</summary>
+    <pre id="pay-cli"></pre>
+    <p class="note">Kirim dari pool shielded (Ironwood/Orchard) supaya jumlah dan pihak tidak terlihat publik.
+    Memo harus persis sama, kalau tidak pembayaran tidak terverifikasi.</p>
+  </details>
+</section>
+
+<section id="dashboard">
+  <h2>3 · Dashboard Seller</h2>
+  <p>Status <strong>lunas hanya berasal dari scan chain</strong> dengan viewing key seller —
+  tidak ada tombol "tandai lunas" manual. Baris demo di bawah adalah pembayaran testnet asli yang sudah terverifikasi.</p>
+  <table id="inv-table">
+    <thead><tr><th>Invoice</th><th>Item</th><th>Jumlah</th><th>Status</th><th>Bukti</th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <button id="export-csv">Export CSV pembukuan</button>
+  <p class="note">Receipt BNB Chain mencatat hash invoice + txid Zcash + seller + waktu saja.
+  Receipt adalah <em>attested</em> (attester menyatakan pembayaran terverifikasi), bukan bukti trustless lintas chain.</p>
+</section>
+
+<section id="verifikasi">
+  <h2>4 · Verifikasi Sendiri (untuk juri)</h2>
+  <ol>
+    <li>Install zingolib-cli v9 (NU8) dari <code>zingolabs/zingolib</code> tag <code>zingolib_v9.0.0-rc.0</code>.</li>
+    <li>Buat wallet watch-only dari UFVK seller demo, birthday dekat tip chain NU8.</li>
+    <li>Sync ke <code>https://testnet.zec.rocks:443</code>, lalu jalankan <code>messages</code>.</li>
+    <li>Cocokkan memo <code>INV1:&lt;hash&gt;</code> dan jumlahnya dengan invoice.</li>
+  </ol>
+  <p>Script siap jalan: <a href="../scripts/verify.sh">scripts/verify.sh</a> ·
+  Bukti spike: txid <code>e7d31f0d54f2387a1c57588e6b80c07d4d6fe1a27a33e7d60371f9a264564f34</code>,
+  confirmed height 4762482, memo cocok 100%.</p>
+  <p class="note">Peringatan fork testnet: faucet/explorer lama (Fauzec, zexplorer) masih di chain pra-NU8.
+  Pakai faucet Valar + lightwalletd testnet.zec.rocks untuk chain NU8 yang sama dengan demo ini.</p>
+</section>
+
+<section id="trust">
+  <h2>Model Kepercayaan — jujur</h2>
+  <ul>
+    <li><strong>Yang privat:</strong> jumlah, pengirim, penerima, dan memo pembayaran shielded tidak terlihat publik.</li>
+    <li><strong>Yang tidak privat:</strong> shield/unshield di pintu masuk-keluar tetap publik; UFVK melihat seluruh riwayat akun demo, jadi akun demo khusus dan terpisah.</li>
+    <li><strong>Receipt BNB:</strong> attested, bukan trustless. Verifikasi ZEC→EVM secara trustless tidak feasible di hackathon ini; attester adalah pihak yang scan viewing key.</li>
+    <li><strong>Kenapa ZEC, bukan USDT:</strong> USDT di BSC transparan total — jumlah, lawan transaksi, dan pola arus kas seller terlihat siapa pun. Shielded ZEC menyembunyikan itu, memo hash memberi bukti yang bisa diaudit selektif.</li>
+    <li><strong>Demo testnet:</strong> TAZ tidak bernilai; alur yang sama berjalan di mainnet ZEC + BSC.</li>
+  </ul>
+</section>
+</main>
+
+<footer>SegelBayar · BNB Privacy Hackathon · Shielded Labs × NoirWallet track</footer>
+<script src="app.js"></script>
+</body>
+</html>
